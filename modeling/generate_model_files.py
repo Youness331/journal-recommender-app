@@ -8,7 +8,8 @@ from nltk.stem import WordNetLemmatizer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.cluster import KMeans
 import joblib
-
+import os
+os.makedirs("model_weights", exist_ok=True)
 # Load NLTK data
 nltk.download('punkt', quiet=True)
 nltk.download('stopwords', quiet=True)
@@ -36,7 +37,7 @@ def clean_text(text):
     return text
 
 print("Loading articles...")
-Articles = pd.read_csv('../data/Articles_clustered.csv')
+Articles = pd.read_csv('data/Articles_clustered.csv')
 
 print("Processing text data...")
 Articles['combined'] = (Articles['title'] + ' ' + 
@@ -57,7 +58,7 @@ kmeans = KMeans(n_clusters=best_k, init='k-means++', random_state=42)
 Articles['cluster'] = kmeans.fit_predict(X)
 
 print("Saving models...")
-joblib.dump(tfidf, '../model_weights/tfidf.pkl')
-joblib.dump(kmeans, '../model_weights/kmeans_model.pkl')
+joblib.dump(tfidf, 'model_weights/tfidf.pkl')
+joblib.dump(kmeans, 'model_weights/kmeans_model.pkl')
 
 print("Models saved successfully!")

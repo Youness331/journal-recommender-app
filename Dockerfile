@@ -1,5 +1,5 @@
-# Use Python 3.8 as base image for better compatibility
-FROM python:3.8-slim
+# Use Python 3.10 as base image for better compatibility
+FROM python:3.10-slim
 
 # Set working directory
 WORKDIR /app
@@ -10,7 +10,8 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy data files first
-COPY Articles_clustered.csv .
+COPY data/ ./data/
+COPY data/Articles_clustered.csv .
 COPY *.ipynb ./
 
 # Copy requirements
@@ -25,10 +26,10 @@ RUN python -m nltk.downloader -d /usr/local/share/nltk_data punkt stopwords word
 ENV NLTK_DATA=/usr/local/share/nltk_data
 
 # Copy model generation script first
-COPY generate_models.py .
+COPY modeling ./modeling
 
 # Generate models
-RUN python generate_models.py
+RUN python modeling/generate_model_files.py
 
 # Copy application code
 COPY . .
