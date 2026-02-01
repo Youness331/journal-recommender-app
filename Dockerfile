@@ -1,45 +1,26 @@
-# Use Python 3.10 as base image for better compatibility
-FROM python:3.10-slim
-
-# Set working directory
-WORKDIR /app
+FROM public.ecr.aws/lambda/python:3.10
 
 # Install system dependencies
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy data files first
-COPY data/ ./data/
-COPY data/Articles_clustered.csv .
-COPY *.ipynb ./
+RUN yum install -y gcc gcc-c++ make
 
 # Copy requirements
-COPY requirements.txt .
+COPY requirements.txt ${LAMBDA_TASK_ROOT}
 
-# Install packages
-RUN pip install --no-cache-dir -r requirements.txt
-# Create NLTK data directory and download data
-RUN python -m nltk.downloader -d /usr/local/share/nltk_data punkt stopwords wordnet
+RUN pip install --no-cache-dir -r ${LAMBDA_TASK_ROOT}/requirements.txt
 
-# Set NLTK data path
-ENV NLTK_DATA=/usr/local/share/nltk_data
+# NLTK data
+RUN python -m nltk.downloader -d ${LAMBDA_TASK_ROOT}/nltk_data punkt stopwords wordnet
+ENV NLTK_DATA=${LAMBDA_TASK_ROOT}/nltk_data
 
-# Copy model generation script first
-COPY modeling ./modeling
+# Copy project files
+COPY data ${LAMBDA_TASK_ROOT}/data
+COPY modeling ${LAMBDA_TASK_ROOT}/modeling
+COPY templates ${LAMBDA_TASK_ROOT}/templates
+COPY static ${LAMBDA_TASK_ROOT}/static
+COPY app.py ${LAMBDA_TASK_ROOT}
 
-# Generate models
-RUN python modeling/generate_model_files.py
+# Generate models at build time
+RUN python ${LAMBDA_TASK_ROOT}/modeling/generate_model_files.py
 
-# Copy application code
-COPY . .
-
-# Expose port
-EXPOSE 5000
-
-# Set Flask environment
-ENV FLASK_APP=app.py
-ENV FLASK_ENV=production
-
-# Run with gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app", "--workers", "1", "--timeout", "150"]
+# Lambda handler
+CMD ["app.lambda_handler"]
